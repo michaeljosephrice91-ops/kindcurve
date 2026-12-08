@@ -231,3 +231,57 @@ export function practiceResult(p: PracticeInputs): PracticeResult {
   const giftNeeded = givers > 0 ? p.target / (givers * 12) : 0;
   return { givers, raised, withMatch, pctOfTarget, giversNeeded, giftNeeded };
 }
+
+// ---------------------------------------------------------------------------
+// Foundation-wide view
+// ---------------------------------------------------------------------------
+
+export interface GroupRow {
+  id: string;
+  name: string;
+  people: number;
+  uptakePct: number;   // % giving monthly
+  avgMonthly: number;  // average gross monthly gift
+}
+
+export interface GroupTotals {
+  people: number;
+  givers: number;
+  uptakePct: number;
+  raised: number;      // per year, before match
+  withMatch: number;   // per year, after match
+}
+
+function rowGivers(r: GroupRow, uptakeLift = 0): number {
+  const pct = Math.max(0, Math.min(100, r.uptakePct + uptakeLift));
+  return (r.people * pct) / 100;
+}
+
+/**
+ * Totals across every row, optionally with a scenario: uptake raised by
+ * `uptakeLift` percentage points everywhere (capped at 100%) and the average
+ * gift raised by `giftLift` pounds.
+ */
+export function groupTotals(
+  rows: GroupRow[],
+  matchRatio: number,
+  uptakeLift = 0,
+  giftLift = 0
+): GroupTotals {
+  let people = 0;
+  let givers = 0;
+  let raised = 0;
+  for (const r of rows) {
+    const g = rowGivers(r, uptakeLift);
+    people += r.people;
+    givers += g;
+    raised += g * Math.max(0, r.avgMonthly + giftLift) * 12;
+  }
+  return {
+    people,
+    givers: Math.round(givers),
+    uptakePct: people > 0 ? (givers / people) * 100 : 0,
+    raised,
+    withMatch: raised * (1 + matchRatio),
+  };
+}

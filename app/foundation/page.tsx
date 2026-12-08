@@ -204,6 +204,12 @@ export default function FoundationPage() {
             >
               Or see what a whole practice could raise
             </Link>
+            <Link
+              href="/foundation/overview"
+              className="block mt-2 text-[13px] text-kc-teal dark:text-kc-cyan underline underline-offset-2"
+            >
+              Foundation-wide view
+            </Link>
           </div>
 
           <FoundationDisclaimer />

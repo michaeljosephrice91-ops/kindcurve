@@ -151,6 +151,12 @@ export default function PracticePage() {
       >
         Build a personal curve
       </Link>
+      <Link
+        href="/foundation/overview"
+        className="block text-center text-[14px] text-kc-teal dark:text-kc-cyan underline underline-offset-2 mt-3"
+      >
+        Foundation-wide view
+      </Link>
 
       <FoundationDisclaimer />
     </PageShell>
