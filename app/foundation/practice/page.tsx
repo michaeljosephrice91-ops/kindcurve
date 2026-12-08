@@ -3,8 +3,13 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { BackButton, Card, PageShell } from "@/components/ui/shared";
-import { Toggle, Stat, FoundationDisclaimer } from "@/components/foundation/FoundationShared";
-import { practiceResult, gbp, gbp2 } from "@/lib/foundation";
+import {
+  Toggle,
+  Stat,
+  PracticeProgress,
+  FoundationDisclaimer,
+} from "@/components/foundation/FoundationShared";
+import { practiceResult, gbp, gbp2, FEATURES } from "@/lib/foundation";
 
 /**
  * Practice view: what a whole practice's monthly giving adds up to, against a
@@ -42,6 +47,10 @@ export default function PracticePage() {
       <p className="text-gray-500 dark:text-gray-400 text-[15px] mb-6 leading-relaxed">
         What steady monthly giving across a practice adds up to in a year.
       </p>
+
+      {/* Live progress toward the target (flag off by default). Figures are
+          updated by hand in lib/foundation PRACTICE_PROGRESS. */}
+      {FEATURES.practiceProgress && <PracticeProgress />}
 
       <Card className="mb-4 space-y-5">
         <NumberSlider
@@ -151,12 +160,14 @@ export default function PracticePage() {
       >
         Build a personal curve
       </Link>
-      <Link
-        href="/foundation/overview"
-        className="block text-center text-[14px] text-kc-teal dark:text-kc-cyan underline underline-offset-2 mt-3"
-      >
-        Foundation-wide view
-      </Link>
+      {FEATURES.foundationOverview && (
+        <Link
+          href="/foundation/overview"
+          className="block text-center text-[14px] text-kc-teal dark:text-kc-cyan underline underline-offset-2 mt-3"
+        >
+          Foundation-wide view
+        </Link>
+      )}
 
       <FoundationDisclaimer />
     </PageShell>

@@ -59,6 +59,46 @@ export const MATCH_YEAR1 = 2;
 export const MATCH_ONGOING = 1;
 
 // ---------------------------------------------------------------------------
+// Pilot configuration — safe to edit by hand. Nothing here is secret, and
+// everything has a fallback so the edition still boots with no env vars set.
+//
+// Each value can also be overridden with a NEXT_PUBLIC_ env var at build time
+// (useful on Vercel), but the in-code default is the source of truth.
+// ---------------------------------------------------------------------------
+
+/**
+ * Where the single "Sign up for payroll giving" button points. Kind Curve
+ * never handles sign-up itself — this hands off to the real provider.
+ * Placeholder until the real URL is known.
+ */
+export const SIGNUP_URL =
+  process.env.NEXT_PUBLIC_FOUNDATION_SIGNUP_URL || "https://example.com/payroll-giving";
+
+/** Whether the sign-up URL is still the placeholder (used to soften the copy). */
+export const SIGNUP_URL_IS_PLACEHOLDER = !process.env.NEXT_PUBLIC_FOUNDATION_SIGNUP_URL;
+
+/**
+ * Feature flags for the pilot. Both OFF by default; turn on by setting the
+ * matching env var to "1", or by editing the fallback here.
+ */
+export const FEATURES = {
+  /** A live progress bar toward the practice target (figures updated by hand). */
+  practiceProgress: (process.env.NEXT_PUBLIC_FOUNDATION_SHOW_PROGRESS || "") === "1",
+  /** The Foundation-wide what-if view. Out of pilot scope for now. */
+  foundationOverview: (process.env.NEXT_PUBLIC_FOUNDATION_SHOW_OVERVIEW || "") === "1",
+};
+
+/**
+ * Practice progress, updated BY HAND between pilot check-ins. Only shown when
+ * FEATURES.practiceProgress is on. `raised` is money in before any match.
+ */
+export const PRACTICE_PROGRESS = {
+  practiceName: process.env.NEXT_PUBLIC_FOUNDATION_PRACTICE_NAME || "our practice",
+  target: Number(process.env.NEXT_PUBLIC_FOUNDATION_TARGET) || 50000,
+  raised: Number(process.env.NEXT_PUBLIC_FOUNDATION_RAISED) || 0,
+};
+
+// ---------------------------------------------------------------------------
 // Split helpers
 // ---------------------------------------------------------------------------
 

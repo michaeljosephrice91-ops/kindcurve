@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Analytics } from "@vercel/analytics/react";
 
 export const metadata: Metadata = {
   title: "Kind Curve — Foundation edition",
@@ -12,12 +13,23 @@ export const metadata: Metadata = {
       "Your monthly gift, matched, and kept going. Start your curve from a colleague's.",
     url: "https://kindcurve.co.uk/foundation",
     siteName: "Kind Curve",
-    images: [{ url: "/og-image.png", width: 1200, height: 630, alt: "Kind Curve" }],
+    // Open Graph image is provided by app/foundation/opengraph-image.tsx.
     locale: "en_GB",
     type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Kind Curve — Foundation edition",
+    description: "Your monthly gift, matched, and kept going.",
   },
 };
 
 export default function FoundationLayout({ children }: { children: React.ReactNode }) {
-  return children;
+  return (
+    <>
+      {children}
+      {/* Cookieless page-view counting, scoped to the Foundation edition. */}
+      <Analytics />
+    </>
+  );
 }
