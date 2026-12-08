@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Plus, X } from "lucide-react";
 import { BackButton, Card, PageShell } from "@/components/ui/shared";
 import { Toggle, Stat, FoundationDisclaimer } from "@/components/foundation/FoundationShared";
-import { groupTotals, pushResult, gbp, type GroupRow } from "@/lib/foundation";
+import { groupTotals, pushResult, gbp, FEATURES, type GroupRow } from "@/lib/foundation";
 
 /**
  * Foundation-wide view: a what-if planner for the Foundation team.
@@ -24,6 +24,40 @@ const STARTER_ROWS: GroupRow[] = [
 ];
 
 export default function FoundationOverviewPage() {
+  // Out of pilot scope: only available when the flag is on.
+  if (!FEATURES.foundationOverview) {
+    return (
+      <PageShell>
+        <div className="min-h-screen flex flex-col items-center justify-center text-center py-16">
+          <p className="text-[12px] uppercase tracking-[0.14em] text-kc-teal dark:text-kc-cyan mb-2">
+            Foundation edition
+          </p>
+          <h1 className="text-[24px] font-bold mb-3">Not part of the pilot yet</h1>
+          <p className="text-gray-500 dark:text-gray-400 text-[15px] max-w-[360px] mb-8 leading-relaxed">
+            The Foundation-wide view is turned off for now. Start with a personal
+            curve or your practice&apos;s view.
+          </p>
+          <Link
+            href="/foundation"
+            className="text-[14px] text-kc-teal dark:text-kc-cyan underline underline-offset-2"
+          >
+            Build a personal curve
+          </Link>
+          <Link
+            href="/foundation/practice"
+            className="mt-3 text-[14px] text-kc-teal dark:text-kc-cyan underline underline-offset-2"
+          >
+            Your practice&apos;s view
+          </Link>
+        </div>
+      </PageShell>
+    );
+  }
+
+  return <FoundationOverviewInner />;
+}
+
+function FoundationOverviewInner() {
   const [rows, setRows] = useState<GroupRow[]>(STARTER_ROWS);
   const [matched, setMatched] = useState(true);
   const [uptakeLift, setUptakeLift] = useState(10);

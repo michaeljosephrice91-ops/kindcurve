@@ -19,6 +19,7 @@ import {
   Toggle,
   Pills,
   Stat,
+  SignUpButton,
   FoundationDisclaimer,
 } from "@/components/foundation/FoundationShared";
 import {
@@ -28,6 +29,7 @@ import {
   STEP_UPS,
   YEARS,
   MATCH_YEAR1,
+  FEATURES,
   type TaxBandId,
   type GiftInputs,
   decodeSplit,
@@ -38,6 +40,7 @@ import {
   gbp,
   gbp2,
 } from "@/lib/foundation";
+import { countEvent } from "@/lib/analytics";
 
 // Lazy-load the whole chart as one unit (see components/FoundationCurveChart.tsx).
 const FoundationCurveChart = dynamic(
@@ -101,6 +104,8 @@ export default function FoundationPage() {
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
+    // Count a "calculator used" the first time someone reaches the curve.
+    if (step === 3) countEvent("calculator_used");
   }, [step]);
 
   const effectiveMonthly = custom ? Math.max(0, parseFloat(custom) || 0) : monthly;
@@ -127,9 +132,11 @@ export default function FoundationPage() {
     try {
       await navigator.clipboard.writeText(link);
       setCopied(true);
+      countEvent("share_created");
       setTimeout(() => setCopied(false), 2000);
     } catch {
       window.prompt("Copy this link", link);
+      countEvent("share_created");
     }
   };
 
@@ -204,12 +211,14 @@ export default function FoundationPage() {
             >
               Or see what a whole practice could raise
             </Link>
-            <Link
-              href="/foundation/overview"
-              className="block mt-2 text-[13px] text-kc-teal dark:text-kc-cyan underline underline-offset-2"
-            >
-              Foundation-wide view
-            </Link>
+            {FEATURES.foundationOverview && (
+              <Link
+                href="/foundation/overview"
+                className="block mt-2 text-[13px] text-kc-teal dark:text-kc-cyan underline underline-offset-2"
+              >
+                Foundation-wide view
+              </Link>
+            )}
           </div>
 
           <FoundationDisclaimer />
@@ -425,6 +434,14 @@ export default function FoundationPage() {
           <SplitLegend split={split} />
         </div>
       </Card>
+
+      <div className="mb-4">
+        <SignUpButton />
+        <p className="text-center text-[12.5px] text-gray-400 dark:text-gray-500 mt-2.5 leading-relaxed">
+          Opens the payroll giving sign-up. Kind Curve doesn&apos;t take any
+          payment or details.
+        </p>
+      </div>
 
       <Card className="mb-4">
         <p className="text-[15px] font-medium mb-1">Share your curve</p>
