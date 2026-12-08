@@ -25,11 +25,18 @@ export default function FoundationCurveChart({
   showMatch,
   showCost,
   height = 240,
+  giveLabel = "Your gift",
+  matchLabel = "Reaching the Foundation (with match)",
+  costLabel = "Cost to your take-home pay",
 }: {
   data: CurvePoint[];
   showMatch: boolean;
   showCost: boolean;
   height?: number;
+  /** Series labels — overridden on the practice view ("Raised by the practice"). */
+  giveLabel?: string;
+  matchLabel?: string;
+  costLabel?: string;
 }) {
   return (
     <ResponsiveContainer width="100%" height={height}>
@@ -76,7 +83,7 @@ export default function FoundationCurveChart({
           <Area
             type="monotone"
             dataKey="withMatch"
-            name="Reaching the Foundation (with match)"
+            name={matchLabel}
             stroke="#4BB78F"
             strokeWidth={3}
             fill="url(#fcMatch)"
@@ -85,7 +92,7 @@ export default function FoundationCurveChart({
         <Area
           type="monotone"
           dataKey="youGive"
-          name="Your gift"
+          name={giveLabel}
           stroke="#267D91"
           strokeWidth={2.5}
           fill="url(#fcGive)"
@@ -94,7 +101,7 @@ export default function FoundationCurveChart({
           <Area
             type="monotone"
             dataKey="youCost"
-            name="Cost to your take-home pay"
+            name={costLabel}
             stroke="#9ca3af"
             strokeWidth={2}
             strokeDasharray="5 5"

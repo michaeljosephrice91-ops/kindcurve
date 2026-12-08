@@ -82,8 +82,11 @@ export const SIGNUP_URL_IS_PLACEHOLDER = !process.env.NEXT_PUBLIC_FOUNDATION_SIG
  * matching env var to "1", or by editing the fallback here.
  */
 export const FEATURES = {
-  /** A live progress bar toward the practice target (figures updated by hand). */
-  practiceProgress: (process.env.NEXT_PUBLIC_FOUNDATION_SHOW_PROGRESS || "") === "1",
+  /**
+   * A live progress bar toward the practice target (figures updated by hand in
+   * PRACTICE_PROGRESS below). On for the pilot; set the env var to "0" to hide.
+   */
+  practiceProgress: process.env.NEXT_PUBLIC_FOUNDATION_SHOW_PROGRESS !== "0",
   /** The Foundation-wide what-if view. Out of pilot scope for now. */
   foundationOverview: (process.env.NEXT_PUBLIC_FOUNDATION_SHOW_OVERVIEW || "") === "1",
 };
@@ -226,6 +229,33 @@ export function buildCurve(inputs: GiftInputs, years = YEARS): CurvePoint[] {
     points.push({
       year: `Yr ${y}`,
       youCost: Math.round(cost),
+      youGive: Math.round(give),
+      withMatch: Math.round(total),
+    });
+  }
+  return points;
+}
+
+/**
+ * Cumulative curve for a whole practice over the years, matching the personal
+ * curve's shape so it can reuse FoundationCurveChart. Assumes a steady cohort:
+ * everyone is in their first (double-matched) year in year one, then £1 for £1.
+ * No step-up (the practice view has no step-up input). `youGive` is cumulative
+ * money raised before match; `withMatch` is cumulative reaching the Foundation.
+ */
+export function buildPracticeCurve(p: PracticeInputs, years = YEARS): CurvePoint[] {
+  const givers = Math.round((p.headcount * p.uptakePct) / 100);
+  const annualRaised = givers * p.avgMonthly * 12;
+  const points: CurvePoint[] = [{ year: "Now", youCost: 0, youGive: 0, withMatch: 0 }];
+  let give = 0;
+  let total = 0;
+  for (let y = 1; y <= years; y++) {
+    give += annualRaised;
+    const match = p.matched ? (y === 1 ? MATCH_YEAR1 : MATCH_ONGOING) : 0;
+    total += annualRaised * (1 + match);
+    points.push({
+      year: `Yr ${y}`,
+      youCost: 0,
       youGive: Math.round(give),
       withMatch: Math.round(total),
     });

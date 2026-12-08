@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { BackButton, Card, PageShell } from "@/components/ui/shared";
 import {
@@ -9,7 +10,13 @@ import {
   PracticeProgress,
   FoundationDisclaimer,
 } from "@/components/foundation/FoundationShared";
-import { practiceResult, gbp, gbp2, FEATURES } from "@/lib/foundation";
+import { practiceResult, buildPracticeCurve, gbp, gbp2, YEARS, FEATURES } from "@/lib/foundation";
+
+// Lazy-load the whole chart as one unit (see components/FoundationCurveChart.tsx).
+const FoundationCurveChart = dynamic(
+  () => import("@/components/FoundationCurveChart"),
+  { ssr: false }
+);
 
 /**
  * Practice view: what a whole practice's monthly giving adds up to, against a
@@ -23,17 +30,13 @@ export default function PracticePage() {
   const [matched, setMatched] = useState(true);
   const [target, setTarget] = useState(50000);
 
-  const r = useMemo(
-    () =>
-      practiceResult({
-        headcount,
-        uptakePct,
-        avgMonthly,
-        matched,
-        target,
-      }),
+  const inputs = useMemo(
+    () => ({ headcount, uptakePct, avgMonthly, matched, target }),
     [headcount, uptakePct, avgMonthly, matched, target]
   );
+
+  const r = useMemo(() => practiceResult(inputs), [inputs]);
+  const curve = useMemo(() => buildPracticeCurve(inputs), [inputs]);
 
   const pct = Math.min(100, r.pctOfTarget);
 
@@ -152,6 +155,34 @@ export default function PracticePage() {
             Target met.
           </p>
         )}
+      </Card>
+
+      <Card className="mb-4 !px-3">
+        <p className="text-[13px] font-medium text-gray-500 dark:text-gray-400 mb-2 px-2">
+          Over {YEARS} years, if this giving holds
+        </p>
+        <FoundationCurveChart
+          data={curve}
+          showMatch={matched}
+          showCost={false}
+          giveLabel="Raised by the practice"
+        />
+        <div className="flex flex-wrap gap-x-4 gap-y-1 px-2 mt-2">
+          {matched && (
+            <span className="flex items-center gap-1.5 text-[12.5px] text-gray-500 dark:text-gray-400">
+              <span className="inline-block w-2.5 h-2.5 rounded-full bg-kc-green" />
+              Reaching the Foundation (with match)
+            </span>
+          )}
+          <span className="flex items-center gap-1.5 text-[12.5px] text-gray-500 dark:text-gray-400">
+            <span className="inline-block w-2.5 h-2.5 rounded-full bg-kc-teal" />
+            Raised by the practice
+          </span>
+        </div>
+        <p className="text-[12.5px] text-gray-400 mt-3 px-2 leading-relaxed">
+          Year one is steeper: a giver&apos;s first year is matched £2 for every
+          £1, then £1 for £1. Illustrative — nothing here moves money.
+        </p>
       </Card>
 
       <Link
