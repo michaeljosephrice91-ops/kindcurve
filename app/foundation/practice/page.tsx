@@ -25,7 +25,6 @@ export default function PracticePage() {
         uptakePct,
         avgMonthly,
         matched,
-        matchRatio: 1,
         target,
       }),
     [headcount, uptakePct, avgMonthly, matched, target]
@@ -95,15 +94,16 @@ export default function PracticePage() {
             checked={matched}
             onChange={setMatched}
             label="Matched"
-            hint="Assumed £1 for £1."
+            hint="£2 for every £1 in a giver's first year, then £1 for £1."
           />
         </div>
       </Card>
 
       <Card className="mb-4">
-        <div className="grid grid-cols-2 gap-4 mb-5">
+        <div className="grid grid-cols-3 gap-3 mb-5">
           <Stat label="Raised a year" value={gbp(r.raised)} />
-          <Stat label={matched ? "With match" : "Reaches"} value={gbp(r.withMatch)} accent />
+          <Stat label={matched ? "Year 1, matched" : "Reaches"} value={gbp(r.withMatchYear1)} accent />
+          <Stat label={matched ? "After, matched" : "Reaches"} value={gbp(r.withMatchOngoing)} />
         </div>
 
         <div className="flex items-center justify-between text-[13px] mb-1.5">

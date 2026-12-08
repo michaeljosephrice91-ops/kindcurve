@@ -51,6 +51,13 @@ export const STEP_UPS = [
 
 export const YEARS = 10;
 
+/**
+ * Match ratios: £ matched per £1 given. A new giver's first year is double
+ * matched (£2 for every £1), then £1 for £1 after that.
+ */
+export const MATCH_YEAR1 = 2;
+export const MATCH_ONGOING = 1;
+
 // ---------------------------------------------------------------------------
 // Split helpers
 // ---------------------------------------------------------------------------
@@ -143,8 +150,7 @@ export interface GiftInputs {
   monthly: number;        // gross monthly gift
   viaPayroll: boolean;    // deducted before tax
   taxBand: TaxBandId;
-  matched: boolean;       // company match on
-  matchRatio: number;     // assumed £ matched per £1 given (1 = pound for pound)
+  matched: boolean;       // match on
   stepUp: number;         // annual increase in the gift, e.g. 0.03
 }
 
@@ -167,7 +173,6 @@ export interface CurvePoint {
 export function buildCurve(inputs: GiftInputs, years = YEARS): CurvePoint[] {
   const points: CurvePoint[] = [{ year: "Now", youCost: 0, youGive: 0, withMatch: 0 }];
   const rate = inputs.viaPayroll ? taxRate(inputs.taxBand) : 0;
-  const match = inputs.matched ? inputs.matchRatio : 0;
   let cost = 0;
   let give = 0;
   let total = 0;
@@ -176,6 +181,7 @@ export function buildCurve(inputs: GiftInputs, years = YEARS): CurvePoint[] {
     const annual = monthly * 12;
     give += annual;
     cost += annual * (1 - rate);
+    const match = inputs.matched ? (y === 1 ? MATCH_YEAR1 : MATCH_ONGOING) : 0;
     total += annual * (1 + match);
     points.push({
       year: `Yr ${y}`,
@@ -209,14 +215,14 @@ export interface PracticeInputs {
   uptakePct: number;      // % of people giving monthly
   avgMonthly: number;     // average gross monthly gift
   matched: boolean;
-  matchRatio: number;
   target: number;         // annual target, money raised before match
 }
 
 export interface PracticeResult {
   givers: number;
   raised: number;             // per year, before match
-  withMatch: number;          // per year, after match
+  withMatchYear1: number;     // first year, double matched
+  withMatchOngoing: number;   // each year after, matched £1 for £1
   pctOfTarget: number;
   giversNeeded: number;       // at the current average gift
   giftNeeded: number;         // at the current uptake
@@ -225,11 +231,12 @@ export interface PracticeResult {
 export function practiceResult(p: PracticeInputs): PracticeResult {
   const givers = Math.round((p.headcount * p.uptakePct) / 100);
   const raised = givers * p.avgMonthly * 12;
-  const withMatch = raised * (1 + (p.matched ? p.matchRatio : 0));
+  const withMatchYear1 = raised * (1 + (p.matched ? MATCH_YEAR1 : 0));
+  const withMatchOngoing = raised * (1 + (p.matched ? MATCH_ONGOING : 0));
   const pctOfTarget = p.target > 0 ? (raised / p.target) * 100 : 0;
   const giversNeeded = p.avgMonthly > 0 ? Math.ceil(p.target / (p.avgMonthly * 12)) : 0;
   const giftNeeded = givers > 0 ? p.target / (givers * 12) : 0;
-  return { givers, raised, withMatch, pctOfTarget, giversNeeded, giftNeeded };
+  return { givers, raised, withMatchYear1, withMatchOngoing, pctOfTarget, giversNeeded, giftNeeded };
 }
 
 // ---------------------------------------------------------------------------
@@ -249,7 +256,7 @@ export interface GroupTotals {
   givers: number;
   uptakePct: number;
   raised: number;      // per year, before match
-  withMatch: number;   // per year, after match
+  withMatch: number;   // per year, current givers matched £1 for £1
 }
 
 function rowGivers(r: GroupRow, uptakeLift = 0): number {
@@ -257,31 +264,61 @@ function rowGivers(r: GroupRow, uptakeLift = 0): number {
   return (r.people * pct) / 100;
 }
 
-/**
- * Totals across every row, optionally with a scenario: uptake raised by
- * `uptakeLift` percentage points everywhere (capped at 100%) and the average
- * gift raised by `giftLift` pounds.
- */
-export function groupTotals(
-  rows: GroupRow[],
-  matchRatio: number,
-  uptakeLift = 0,
-  giftLift = 0
-): GroupTotals {
+/** Totals for today's givers, who are past their first year: £1 for £1. */
+export function groupTotals(rows: GroupRow[], matched: boolean): GroupTotals {
   let people = 0;
   let givers = 0;
   let raised = 0;
   for (const r of rows) {
-    const g = rowGivers(r, uptakeLift);
+    const g = rowGivers(r);
     people += r.people;
     givers += g;
-    raised += g * Math.max(0, r.avgMonthly + giftLift) * 12;
+    raised += g * r.avgMonthly * 12;
   }
   return {
     people,
     givers: Math.round(givers),
     uptakePct: people > 0 ? (givers / people) * 100 : 0,
     raised,
-    withMatch: raised * (1 + matchRatio),
+    withMatch: raised * (1 + (matched ? MATCH_ONGOING : 0)),
+  };
+}
+
+export interface PushResult {
+  extraGivers: number;
+  extraRaised: number;          // per year, before match
+  extraYear1WithMatch: number;  // new givers double matched in their first year
+  extraOngoingWithMatch: number;
+}
+
+/**
+ * What a push adds: uptake up by `uptakeLift` points (capped at 100%) and the
+ * average gift up by `giftLift` pounds. New givers are double matched in their
+ * first year; a bigger gift from an existing giver is matched £1 for £1.
+ */
+export function pushResult(
+  rows: GroupRow[],
+  matched: boolean,
+  uptakeLift: number,
+  giftLift: number
+): PushResult {
+  let extraGivers = 0;
+  let fromNew = 0;
+  let fromLift = 0;
+  for (const r of rows) {
+    const before = rowGivers(r);
+    const after = rowGivers(r, uptakeLift);
+    const added = after - before;
+    extraGivers += added;
+    fromNew += added * Math.max(0, r.avgMonthly + giftLift) * 12;
+    fromLift += before * Math.max(0, giftLift) * 12;
+  }
+  const m1 = matched ? MATCH_YEAR1 : 0;
+  const m = matched ? MATCH_ONGOING : 0;
+  return {
+    extraGivers: Math.round(extraGivers),
+    extraRaised: fromNew + fromLift,
+    extraYear1WithMatch: fromNew * (1 + m1) + fromLift * (1 + m),
+    extraOngoingWithMatch: (fromNew + fromLift) * (1 + m),
   };
 }

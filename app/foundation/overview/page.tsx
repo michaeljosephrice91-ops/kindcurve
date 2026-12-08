@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Plus, X } from "lucide-react";
 import { BackButton, Card, PageShell } from "@/components/ui/shared";
 import { Toggle, Stat, FoundationDisclaimer } from "@/components/foundation/FoundationShared";
-import { groupTotals, gbp, type GroupRow } from "@/lib/foundation";
+import { groupTotals, pushResult, gbp, type GroupRow } from "@/lib/foundation";
 
 /**
  * Foundation-wide view: a what-if planner for the Foundation team.
@@ -29,11 +29,10 @@ export default function FoundationOverviewPage() {
   const [uptakeLift, setUptakeLift] = useState(10);
   const [giftLift, setGiftLift] = useState(0);
 
-  const matchRatio = matched ? 1 : 0;
-  const now = useMemo(() => groupTotals(rows, matchRatio), [rows, matchRatio]);
-  const then = useMemo(
-    () => groupTotals(rows, matchRatio, uptakeLift, giftLift),
-    [rows, matchRatio, uptakeLift, giftLift]
+  const now = useMemo(() => groupTotals(rows, matched), [rows, matched]);
+  const push = useMemo(
+    () => pushResult(rows, matched, uptakeLift, giftLift),
+    [rows, matched, uptakeLift, giftLift]
   );
 
   const ranked = useMemo(
@@ -74,7 +73,7 @@ export default function FoundationOverviewPage() {
             checked={matched}
             onChange={setMatched}
             label="Matched"
-            hint="Assumed £1 for £1."
+            hint="£2 for every £1 in a giver's first year, then £1 for £1. Today's givers are counted at £1 for £1."
           />
         </div>
       </Card>
@@ -103,13 +102,16 @@ export default function FoundationOverviewPage() {
           step={1}
           format={(v) => `£${v} a month`}
         />
-        <div className="grid grid-cols-2 gap-4 mt-5">
-          <Stat label="Extra givers" value={`+${Math.max(0, then.givers - now.givers)}`} />
-          <Stat label="Extra a year" value={`+${gbp(then.withMatch - now.withMatch)}`} accent />
+        <div className="grid grid-cols-3 gap-3 mt-5">
+          <Stat label="Extra givers" value={`+${push.extraGivers}`} />
+          <Stat label={matched ? "Year 1, matched" : "Extra a year"} value={`+${gbp(push.extraYear1WithMatch)}`} accent />
+          <Stat label={matched ? "After, matched" : "Extra a year"} value={`+${gbp(push.extraOngoingWithMatch)}`} />
         </div>
         {matched && (
           <p className="text-[12.5px] text-gray-400 mt-2">
-            Extra a year includes the match: {gbp(then.raised - now.raised)} raised, doubled.
+            {gbp(push.extraRaised)} a year raised. New givers are double matched
+            in their first year; bigger gifts from existing givers are matched
+            £1 for £1.
           </p>
         )}
       </Card>

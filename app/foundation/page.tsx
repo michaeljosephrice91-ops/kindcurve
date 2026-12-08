@@ -27,6 +27,7 @@ import {
   TAX_BANDS,
   STEP_UPS,
   YEARS,
+  MATCH_YEAR1,
   type TaxBandId,
   type GiftInputs,
   decodeSplit,
@@ -50,7 +51,7 @@ const MECHANISM = [
   {
     icon: Equal,
     title: "Matched",
-    body: "Every pound given to the Foundation is matched. This demo assumes £1 for £1.",
+    body: "Every pound is matched: £2 for every £1 in your first year, then £1 for £1.",
   },
   {
     icon: Receipt,
@@ -111,7 +112,6 @@ export default function FoundationPage() {
       viaPayroll,
       taxBand,
       matched,
-      matchRatio: 1,
       stepUp,
     }),
     [effectiveMonthly, viaPayroll, taxBand, matched, stepUp]
@@ -291,7 +291,7 @@ export default function FoundationPage() {
               checked={matched}
               onChange={setMatched}
               label="Matched"
-              hint="Assumed £1 for £1."
+              hint="£2 for every £1 in your first year, then £1 for £1."
             />
           </div>
           <div className="border-t border-[#e8e4da] dark:border-kc-border pt-3">
@@ -309,7 +309,7 @@ export default function FoundationPage() {
             {gbp2(effectiveMonthly)} a month
             {viaPayroll && <> costs you {gbp2(cost)}</>}
             {matched && (
-              <> and sends {gbp2(effectiveMonthly * (1 + inputs.matchRatio))} to the Foundation</>
+              <> and sends {gbp2(effectiveMonthly * (1 + MATCH_YEAR1))} to the Foundation in your first year</>
             )}.
           </p>
         )}
@@ -407,7 +407,7 @@ export default function FoundationPage() {
         </div>
         {viaPayroll && matched && year1.youCost > 0 && (
           <p className="text-[14px] mt-5 leading-relaxed">
-            Every £1 out of your take-home pay puts{" "}
+            In your first year, every £1 out of your take-home pay puts{" "}
             <span className="font-semibold text-kc-teal dark:text-kc-cyan">
               {gbp2(year1.withMatch / year1.youCost)}
             </span>{" "}
