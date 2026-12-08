@@ -141,8 +141,8 @@ export function Stat({
 export function FoundationDisclaimer() {
   return (
     <p className="text-gray-400/80 dark:text-gray-600 text-[12.5px] leading-relaxed mt-12 text-center">
-      A concept demonstration by Kind Curve. Not affiliated with or endorsed by
-      St. James&apos;s Place or its Charitable Foundation. No account, no
+      A concept demonstration by Kind Curve, not an official Foundation page.
+      No account, no
       payment, no money moves. The match ratio and tax rates are stated
       assumptions; check current terms before relying on them.
     </p>

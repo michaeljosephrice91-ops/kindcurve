@@ -49,7 +49,7 @@ export default function SharedCurvePage() {
           {name ? `${name}'s giving stands for` : "This giving stands for"}
         </motion.h1>
         <p className="text-gray-500 dark:text-gray-400 text-[15px] mb-6 max-w-[400px] leading-relaxed">
-          A monthly gift to the SJP Charitable Foundation, matched by SJP.
+          A monthly gift to the Foundation, matched.
           Only the split is shared, never the amount.
         </p>
 

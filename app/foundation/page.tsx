@@ -50,7 +50,7 @@ const MECHANISM = [
   {
     icon: Equal,
     title: "Matched",
-    body: "The Foundation says every pound the SJP community raises is matched by SJP. This demo assumes £1 for £1.",
+    body: "Every pound given to the Foundation is matched. This demo assumes £1 for £1.",
   },
   {
     icon: Receipt,
@@ -163,8 +163,8 @@ export default function FoundationPage() {
             transition={{ delay: 0.25 }}
             className="text-gray-600 dark:text-gray-300 text-[17px] leading-relaxed max-w-[430px] mb-10"
           >
-            For the SJP community: see what a steady monthly gift to the
-            Charitable Foundation adds up to, what it really costs you, and
+            See what a steady monthly gift to the
+            Foundation adds up to, what it really costs you, and
             what you&apos;d like it to stand for.
           </motion.p>
 
@@ -284,8 +284,8 @@ export default function FoundationPage() {
             <Toggle
               checked={matched}
               onChange={setMatched}
-              label="Matched by SJP"
-              hint="Assumed £1 for £1, as the Foundation describes its matching."
+              label="Matched"
+              hint="Assumed £1 for £1."
             />
           </div>
           <div className="border-t border-[#e8e4da] dark:border-kc-border pt-3">

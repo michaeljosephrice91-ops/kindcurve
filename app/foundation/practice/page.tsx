@@ -94,7 +94,7 @@ export default function PracticePage() {
           <Toggle
             checked={matched}
             onChange={setMatched}
-            label="Matched by SJP"
+            label="Matched"
             hint="Assumed £1 for £1."
           />
         </div>
