@@ -3,6 +3,7 @@ import {
   taxRate,
   monthlyCost,
   buildCurve,
+  buildPracticeCurve,
   normaliseSplit,
   rebalance,
   encodeSplit,
@@ -14,6 +15,7 @@ import {
   MATCH_YEAR1,
   MATCH_ONGOING,
   type GiftInputs,
+  type PracticeInputs,
 } from "./foundation";
 
 const basic20: GiftInputs = {
@@ -172,6 +174,34 @@ describe("practice totals", () => {
     expect(r.raised).toBe(33 * 10 * 12); // 3960
     expect(r.withMatchYear1).toBe(3960 * (1 + MATCH_YEAR1)); // 11880
     expect(r.withMatchOngoing).toBe(3960 * (1 + MATCH_ONGOING)); // 7920
+  });
+
+  it("builds a cumulative multi-year curve with year-one double match", () => {
+    const p: PracticeInputs = {
+      headcount: 66,
+      uptakePct: 50,
+      avgMonthly: 10,
+      matched: true,
+      target: 50000,
+    };
+    const curve = buildPracticeCurve(p);
+    // annual raised = 33 givers x £10 x 12 = £3,960
+    expect(curve[0]).toMatchObject({ youGive: 0, withMatch: 0 });
+    expect(curve[1]).toMatchObject({ youGive: 3960, withMatch: 3960 * 3 }); // yr1 double
+    expect(curve[2]).toMatchObject({ youGive: 7920, withMatch: 11880 + 7920 }); // +£1:£1
+    expect(curve[curve.length - 1].youGive).toBe(3960 * 10); // 10 years cumulative
+  });
+
+  it("practice curve without matching equals what's raised", () => {
+    const p: PracticeInputs = {
+      headcount: 66,
+      uptakePct: 50,
+      avgMonthly: 10,
+      matched: false,
+      target: 50000,
+    };
+    const curve = buildPracticeCurve(p);
+    for (const pt of curve) expect(pt.withMatch).toBe(pt.youGive);
   });
 
   it("reports what's needed to hit a target", () => {
