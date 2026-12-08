@@ -1,7 +1,15 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { FOUNDATION_THEMES } from "@/lib/foundation";
+import { ArrowUpRight } from "lucide-react";
+import {
+  FOUNDATION_THEMES,
+  SIGNUP_URL,
+  PRACTICE_PROGRESS,
+  MATCH_YEAR1,
+  gbp,
+} from "@/lib/foundation";
+import { countEvent } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 
 // Lazy-load the whole donut as a single unit (see components/DonutChart.tsx).
@@ -133,6 +141,87 @@ export function Stat({
         )}
       >
         {value}
+      </p>
+    </div>
+  );
+}
+
+/**
+ * The single hand-off to the real payroll giving sign-up. Opens in a new tab
+ * and records a counts-only "signup_clicked" event. Kind Curve never handles
+ * the sign-up itself.
+ */
+export function SignUpButton({
+  label = "Sign up for payroll giving",
+  variant = "primary",
+}: {
+  label?: string;
+  variant?: "primary" | "secondary";
+}) {
+  return (
+    <a
+      href={SIGNUP_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={() => countEvent("signup_clicked")}
+      className={cn(
+        "w-full py-4 px-6 rounded-full font-semibold text-base inline-flex items-center justify-center gap-2 transition-all",
+        variant === "primary"
+          ? "bg-gradient-to-r from-kc-teal to-kc-cyan text-white shadow-[0_4px_16px_rgba(38,125,145,0.3)]"
+          : "border border-[#e8e4da] dark:border-kc-border bg-white dark:bg-kc-card text-gray-700 dark:text-gray-200"
+      )}
+    >
+      {label}
+      <ArrowUpRight size={18} />
+    </a>
+  );
+}
+
+/**
+ * Live progress toward the practice's annual target. Figures come from
+ * lib/foundation PRACTICE_PROGRESS, updated by hand between check-ins. Render
+ * only when FEATURES.practiceProgress is on (the caller checks the flag).
+ */
+export function PracticeProgress() {
+  const { practiceName, target, raised } = PRACTICE_PROGRESS;
+  const pct = target > 0 ? Math.min(100, (raised / target) * 100) : 0;
+  const withMatchYear1 = raised * (1 + MATCH_YEAR1);
+  return (
+    <div className="rounded-3xl border border-[#e8e4da] dark:border-kc-border bg-white dark:bg-kc-card p-6 mb-4">
+      <p className="text-[12px] uppercase tracking-wide text-gray-400 dark:text-gray-500 mb-1">
+        {practiceName} · year one
+      </p>
+      <p className="text-[26px] font-bold tabular-nums mb-0.5">
+        {gbp(raised)}{" "}
+        <span className="text-[15px] font-medium text-gray-400 dark:text-gray-500">
+          of {gbp(target)} raised
+        </span>
+      </p>
+      <div
+        className="h-3 rounded-full bg-gray-200 dark:bg-gray-800 overflow-hidden mt-3"
+        role="progressbar"
+        aria-valuenow={Math.round(pct)}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-label={`${practiceName} progress toward annual target`}
+      >
+        <div
+          className="h-full rounded-full bg-gradient-to-r from-kc-teal to-kc-green transition-all"
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+      <p className="text-[13px] text-gray-500 dark:text-gray-400 mt-3 leading-relaxed">
+        {raised > 0 ? (
+          <>
+            With first-year matching, that&apos;s about{" "}
+            <span className="font-semibold text-kc-teal dark:text-kc-cyan">
+              {gbp(withMatchYear1)}
+            </span>{" "}
+            to the Foundation. {Math.round(pct)}% of the {gbp(target)} target.
+          </>
+        ) : (
+          <>Giving is just getting started. Every monthly gift moves this along.</>
+        )}
       </p>
     </div>
   );
