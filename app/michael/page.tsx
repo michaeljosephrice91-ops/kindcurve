@@ -1,21 +1,20 @@
 import type { Metadata } from "next";
 import { Analytics } from "@vercel/analytics/react";
-import { LiveCurve } from "@/components/live/LiveCurve";
-import { MY_GIVING } from "@/lib/myGiving";
+import { MyKindCurvePage } from "@/components/live/MyKindCurvePage";
+import { MY_KIND_CURVE } from "@/lib/myGiving";
 
 /**
- * Michael's own live page. The numbers come from lib/myGiving and today's
- * date; there is no database and nothing is collected.
+ * Michael's own Kind Curve, live. The numbers come from lib/myGiving and
+ * today's date; there is no database and nothing is collected.
  */
 
-const title = `${MY_GIVING.name}'s curve`;
-const description =
-  "My own monthly giving, kept up to date, and what makes giving last. Start yours from mine.";
+const title = `${MY_KIND_CURVE.name}'s Kind Curve`;
+const description = "The charities I give to each month, how I split it, and how it adds up. Then build yours.";
 
 export const metadata: Metadata = {
   title,
   description,
-  // Unlisted, like the Foundation edition: for sending to people by link.
+  // Unlisted: for sending to people by link.
   robots: { index: false, follow: false },
   openGraph: { title, description, url: "https://kindcurve.co.uk/michael", siteName: "Kind Curve", locale: "en_GB", type: "website" },
   twitter: { card: "summary_large_image", title, description },
@@ -27,7 +26,7 @@ export const revalidate = 3600;
 export default function MichaelPage() {
   return (
     <>
-      <LiveCurve giving={MY_GIVING} now={new Date().toISOString()} />
+      <MyKindCurvePage mine={MY_KIND_CURVE} now={new Date().toISOString()} />
       <Analytics />
     </>
   );
