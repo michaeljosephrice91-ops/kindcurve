@@ -5,12 +5,12 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 export const metadata: Metadata = {
   title: "Kind Curve — Giving, shaped by you",
   description:
-    "Build your personalised charitable giving portfolio in seconds. Choose causes, set your monthly commitment, and watch your impact compound over time. No platform fees.",
+    "Build your personalised charitable giving portfolio in seconds. Choose causes, set your monthly commitment, and see what giving steadily adds up to. No platform fees.",
   metadataBase: new URL("https://kindcurve.co.uk"),
   openGraph: {
     title: "Kind Curve — Build Your Giving Portfolio",
     description:
-      "Create a personalised charitable portfolio that compounds your impact over time. Guided by kindness, backed by data.",
+      "Create a personalised charitable portfolio and see what giving steadily adds up to. Guided by kindness, backed by data.",
     url: "https://kindcurve.co.uk",
     siteName: "Kind Curve",
     images: [
@@ -28,7 +28,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Kind Curve — Build Your Giving Portfolio",
     description:
-      "Create a personalised charitable portfolio that compounds your impact over time.",
+      "Create a personalised charitable portfolio and see what giving steadily adds up to.",
     images: ["/og-image.png"],
   },
   icons: {

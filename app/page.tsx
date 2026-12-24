@@ -24,7 +24,7 @@ const MECHANISM = [
   {
     icon: CalendarCheck,
     title: "Charities can plan",
-    body: "Predictable income costs less to raise and lets a charity commit further ahead than an unpredictable windfall does.",
+    body: "Charities with steadier income tend to spend less raising it, and they can commit further ahead than they can on a windfall.",
   },
   {
     icon: Sprout,
@@ -64,8 +64,8 @@ export default function LandingPage() {
           className="text-gray-600 dark:text-gray-300 text-[17px] leading-relaxed max-w-[430px] mb-10"
         >
           A giving portfolio: you pick the causes, set the split, and commit
-          monthly. Given steadily, the same money is worth more than it is
-          given in bursts — and this shows you why.
+          monthly. People who give monthly end up giving more, because more of
+          them keep going. This shows you how it adds up.
         </motion.p>
 
         <motion.div
