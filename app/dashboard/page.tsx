@@ -350,11 +350,9 @@ export default function DashboardPage() {
             <div>
               <p className="text-[13px] font-semibold mb-1">Why consistency matters</p>
               <p className="text-[12px] text-gray-500 dark:text-gray-400 leading-relaxed">
-                Charities operate more efficiently with predictable income, and
-                much of what giving funds keeps working after the month it was paid
-            for. Both effects
-                compound — which is why your steady giving is projected to do more
-                than the same money given in bursts.
+                Mostly because people who give monthly are more likely to still be
+                giving years later. Charities with steadier income also tend to
+                spend less raising it, so more of each pound can get through.
               </p>
             </div>
           </div>

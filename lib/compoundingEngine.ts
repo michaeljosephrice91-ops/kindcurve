@@ -11,6 +11,8 @@
  * All parameters explicit and auditable — no black boxes.
  */
 
+import { EVIDENCE } from "./steadyGiving";
+
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -32,6 +34,8 @@ export interface EngineParams {
   annual_increase_rate: number;
   /** Stability bonus per consecutive month (e.g. 0.01). From spreadsheet. */
   stability_bonus_per_month: number;
+  /** The most the stability bonus can ever add (e.g. 0.12 = 12%). */
+  stability_cap: number;
   /** Months before referral/network effects kick in */
   referral_lag_months: number;
   /** Referral growth rate per year after lag */
@@ -56,7 +60,7 @@ export interface MonthlySnapshot {
   donation_effective: number;
   /** Consecutive months of giving (resets on miss) */
   streak: number;
-  /** Stability multiplier: 1 + (bonus × (streak - 1)) */
+  /** Stability multiplier: 1 + (bonus × (streak - 1)), up to 1 + cap */
   stability_multiplier: number;
   /** Referral multiplier: kicks in after lag period */
   referral_multiplier: number;
@@ -66,13 +70,15 @@ export interface MonthlySnapshot {
   cumulative_donations: number;
   /** Cumulative impact to date */
   cumulative_impact: number;
-  /** Cumulative impact if the SAME giving had none of the compounding layers
-   *  (no annual increase, no stability bonus, no referral effect). */
+  /** Cumulative impact of the SAME MONEY with no stability bonus and no
+   *  referral effect. Annual increases are included, because they are more
+   *  money rather than money going further. */
   cumulative_baseline_impact: number;
   /** Impact Efficiency Multiplier: cumulative_impact / cumulative_donations */
   iem: number;
   /** Kind Score: cumulative_impact / cumulative_baseline_impact.
-   *  Starts at 1.0 and rises — isolates what consistency itself adds.
+   *  Starts at 1.0 and rises — isolates what consistency itself adds to the
+   *  same money. Without a referral effect it can't pass 1 + stability_cap.
    *  This is the signature metric, surfaced in the UI (never as "ROI"). */
   kind_score: number;
   /** Per-charity impact breakdown this month */
@@ -124,38 +130,24 @@ export interface YearlySummary {
 }
 
 // ---------------------------------------------------------------------------
-// Irregular giver simulation (for comparison)
-// ---------------------------------------------------------------------------
-
-export interface IrregularSnapshot {
-  month: number;
-  active: boolean;
-  donation: number;
-  cumulative_donations: number;
-  cumulative_impact: number;
-}
-
-export interface ComparisonResult {
-  kindCurve: EngineResult;
-  irregular: IrregularSnapshot[];
-}
-
-// ---------------------------------------------------------------------------
 // Default parameters
 // ---------------------------------------------------------------------------
 
 export const DEFAULT_ENGINE_PARAMS: Omit<EngineParams, "monthly_amount"> = {
   annual_increase_rate: 0.03,
   stability_bonus_per_month: 0.01,
+  /**
+   * Measured, not assumed: see EVIDENCE.steadyIncome in lib/steadyGiving.ts and
+   * research/steady-income. Before the cap this grew for ever, and by year ten
+   * claimed each pound did 2.19 times the work of the first.
+   */
+  stability_cap: EVIDENCE.steadyIncome.mostItAdds,
   referral_lag_months: 12,
   referral_rate: 0.05,
   /**
-   * Deliberately zero. The engine can model a referral effect, and decomposing
-   * the score showed it would add only ~0.04x over five years — the least of
-   * any layer, resting on the only claim with no evidence base at all. Claiming
-   * it buys almost nothing and costs the most attackable number in the model,
-   * so Kind Curve does not count it until there is a real referral rate to
-   * measure. Set above zero only when that data exists.
+   * Deliberately zero. This is one giver's score, and nobody has a real
+   * referral rate to put here yet. Set above zero only when that data exists.
+   * What spreading does across many givers is modelled in lib/steadyGiving.ts.
    */
   network_strength: 0,
   gift_aid: false,
@@ -174,7 +166,7 @@ export const DEFAULT_IMPACT_PER_POUND = 0.15;
 export const DEFAULT_IMPACT_UNIT = "people supported";
 
 // ---------------------------------------------------------------------------
-// Deterministic pseudo-random for irregular giver simulation
+// Deterministic pseudo-random, for simulating missed months
 // ---------------------------------------------------------------------------
 
 function seededRandom(seed: number): () => number {
@@ -205,6 +197,7 @@ export function runEngine(
     monthly_amount,
     annual_increase_rate,
     stability_bonus_per_month,
+    stability_cap,
     referral_lag_months,
     referral_rate,
     network_strength,
@@ -222,14 +215,11 @@ export function runEngine(
     impact_unit: c.impact_unit || DEFAULT_IMPACT_UNIT,
   }));
 
-  // Weighted impact-per-£ of the portfolio — used for the no-compounding baseline.
+  // Weighted impact-per-£ of the portfolio — used for the same-money baseline.
   const weightedIpp = enrichedCharities.reduce(
     (sum, c) => sum + c.impact_per_pound * (c.allocation_pct / 100),
     0
   );
-  // What ONE month of giving produces with no compounding layers at all
-  // (base amount, no annual increase, no streak bonus, no referral effect).
-  const baselineMonthlyImpact = monthly_amount * giftAidMultiplier * weightedIpp;
 
   // Cumulative per-charity tracking
   const charityCumulative: Record<string, number> = {};
@@ -290,8 +280,9 @@ export function runEngine(
     const donation = monthly_amount * Math.pow(1 + annual_increase_rate, yearIndex);
     const donationEffective = donation * giftAidMultiplier;
 
-    // Stability multiplier: rewards consecutive giving
-    const stabilityMultiplier = 1 + stability_bonus_per_month * Math.max(0, streak - 1);
+    // Stability multiplier: rewards consecutive giving, up to the measured cap
+    const stabilityMultiplier =
+      1 + Math.min(stability_cap, stability_bonus_per_month * Math.max(0, streak - 1));
 
     // Referral multiplier: behavioural compounding after lag
     const monthsPastLag = Math.max(0, m - referral_lag_months);
@@ -321,7 +312,7 @@ export function runEngine(
 
     cumulativeDonations += donationEffective;
     cumulativeImpact += monthImpact;
-    cumulativeBaselineImpact += baselineMonthlyImpact;
+    cumulativeBaselineImpact += donationEffective * weightedIpp;
 
     months.push({
       month: m,
@@ -390,74 +381,5 @@ export function runEngine(
     final_streak: lastMonth?.streak || 0,
     charity_totals: charityTotals,
     yearly_summaries: yearly,
-  };
-}
-
-// ---------------------------------------------------------------------------
-// Irregular Giver Comparison
-// ---------------------------------------------------------------------------
-
-/**
- * Simulate an irregular giver for comparison.
- * Same total annual amount, but given sporadically with no streak benefits.
- * No stability bonus, no referral effect, no annual increases.
- */
-export function runIrregularComparison(
-  monthly_amount: number,
-  charities: CharityImpactProfile[],
-  duration_months: number = 120
-): IrregularSnapshot[] {
-  const rand = seededRandom(99);
-  const snapshots: IrregularSnapshot[] = [];
-  let cumDonations = 0;
-  let cumImpact = 0;
-
-  // Average impact per pound across portfolio
-  const avgImpactPerPound =
-    charities.reduce((sum, c) => {
-      const ipp = c.impact_per_pound || DEFAULT_IMPACT_PER_POUND;
-      return sum + ipp * (c.allocation_pct / 100);
-    }, 0);
-
-  for (let m = 1; m <= duration_months; m++) {
-    // Irregular: ~60% chance of giving in any month, with variable amounts
-    const gives = rand() < 0.6;
-    // When they give, amount varies between 0.5x and 2x to maintain similar annual total
-    const amount = gives ? monthly_amount * (0.5 + rand() * 1.5) : 0;
-    const impact = amount * avgImpactPerPound; // No stability or referral bonus
-
-    cumDonations += amount;
-    cumImpact += impact;
-
-    snapshots.push({
-      month: m,
-      active: gives,
-      donation: amount,
-      cumulative_donations: cumDonations,
-      cumulative_impact: cumImpact,
-    });
-  }
-
-  return snapshots;
-}
-
-// ---------------------------------------------------------------------------
-// Comparison runner
-// ---------------------------------------------------------------------------
-
-/**
- * Run both Kind Curve and irregular simulations for side-by-side comparison.
- */
-export function runComparison(
-  params: EngineParams,
-  charities: CharityImpactProfile[]
-): ComparisonResult {
-  return {
-    kindCurve: runEngine(params, charities),
-    irregular: runIrregularComparison(
-      params.monthly_amount,
-      charities,
-      params.duration_months
-    ),
   };
 }

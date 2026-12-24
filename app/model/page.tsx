@@ -12,6 +12,7 @@ import {
   PROVENANCE_NOTE,
   type Provenance,
 } from "@/lib/modelDecomposition";
+import { EVIDENCE } from "@/lib/steadyGiving";
 import { KCLogo } from "@/components/KCLogo";
 import { BackButton, Card, PageShell } from "@/components/ui/shared";
 
@@ -19,9 +20,9 @@ import { BackButton, Card, PageShell } from "@/components/ui/shared";
  * The model page.
  *
  * Every giving product asserts that consistency compounds. This one shows its
- * working: which part of the headline figure is arithmetic, which is a donor
- * decision, and which is conjecture — with the dials exposed so a sceptical
- * reader can set the speculative parts to zero and see what survives.
+ * working: what has been measured, what hasn't, and what the donor decides —
+ * with the dials exposed so a sceptical reader can set the unproven parts to
+ * zero and see what survives.
  */
 
 const LAYER_COLOUR: Record<string, string> = {
@@ -32,9 +33,9 @@ const LAYER_COLOUR: Record<string, string> = {
 };
 
 const PROVENANCE_STYLE: Record<Provenance, string> = {
-  statutory: "bg-[#267D91]/10 text-[#1d5e6d] dark:bg-[#267D91]/25 dark:text-[#8fd0dd]",
+  arithmetic: "bg-[#267D91]/10 text-[#1d5e6d] dark:bg-[#267D91]/25 dark:text-[#8fd0dd]",
   donor: "bg-[#4BB78F]/12 text-[#2c7a5f] dark:bg-[#4BB78F]/25 dark:text-[#8fe0c2]",
-  directional: "bg-[#C9A87C]/20 text-[#7a5f38] dark:bg-[#C9A87C]/25 dark:text-[#e0c9a4]",
+  measured: "bg-[#C9A87C]/20 text-[#7a5f38] dark:bg-[#C9A87C]/25 dark:text-[#e0c9a4]",
   declined: "bg-gray-500/10 text-gray-500 dark:bg-gray-400/15 dark:text-gray-400",
 };
 
@@ -92,6 +93,7 @@ export default function ModelPage() {
   const [stability, setStability] = useState(
     DEFAULT_ENGINE_PARAMS.stability_bonus_per_month
   );
+  const [cap, setCap] = useState(DEFAULT_ENGINE_PARAMS.stability_cap);
   const [network, setNetwork] = useState(DEFAULT_ENGINE_PARAMS.network_strength);
   const [regularity, setRegularity] = useState(1);
 
@@ -105,13 +107,13 @@ export default function ModelPage() {
       decompose(monthlyGift || 15, profiles, {
         annual_increase_rate: uplift,
         stability_bonus_per_month: stability,
+        stability_cap: cap,
         network_strength: network,
         regularity,
       }),
-    [monthlyGift, profiles, uplift, stability, network, regularity]
+    [monthlyGift, profiles, uplift, stability, cap, network, regularity]
   );
 
-  const speculative = model.total - model.floor;
   const lift = model.total - 1;
 
   return (
@@ -124,8 +126,8 @@ export default function ModelPage() {
       </div>
       <p className="text-[15px] leading-relaxed text-gray-500 dark:text-gray-400 mb-6">
         Kind Curve claims that steady giving does more than the same money given in
-        bursts. This page is that claim taken apart — what each part contributes,
-        how much of it is arithmetic, and how much is us guessing. Move anything you
+        bursts. This page is that claim taken apart: what each part contributes,
+        what we&apos;ve measured, and what we haven&apos;t. Move anything you
         disagree with.
       </p>
 
@@ -140,7 +142,8 @@ export default function ModelPage() {
           </span>
         </div>
         <p className="text-[13px] text-gray-500 dark:text-gray-400 mb-4">
-          against the same £{monthlyGift || 15} a month with none of the effects below.
+          against the same money with none of the effects below. That&apos;s on{" "}
+          £{Math.round(model.totalGiven).toLocaleString()} given.
         </p>
 
         {/* The lift, decomposed. The base 1.00x is excluded deliberately —
@@ -185,23 +188,20 @@ export default function ModelPage() {
       <Card className="mb-3 !p-5 !bg-gradient-to-br !from-kc-teal/[0.06] !to-kc-cyan/[0.03] dark:!from-kc-teal/15 dark:!to-kc-cyan/8 !border-kc-teal/[0.12] dark:!border-kc-teal/25">
         <h3 className="text-[15px] font-semibold mb-2">If you believe none of it</h3>
         <p className="text-[13.5px] leading-relaxed text-gray-600 dark:text-gray-300">
-          Set the remaining behavioural effect to zero and the score is{" "}
+          Then the score is{" "}
           <span className="font-semibold text-kc-teal dark:text-kc-cyan tabular-nums">
-            {model.floor.toFixed(2)}×
+            1.00×
           </span>
-          . That part is arithmetic — a gift that rises each year, plus Gift Aid.
-          The remaining{" "}
-          <span className="font-semibold tabular-nums">
-            {speculative.toFixed(2)}×
-          </span>{" "}
-          {speculative > 0 ? (
+          , because a pound is a pound however it&apos;s given.{" "}
+          {lift > 0 ? (
             <>
-              is {Math.round((speculative / Math.max(lift, 0.0001)) * 100)}% of the
-              total lift, and it rests entirely on one claim we have not yet
-              proven. We would rather you knew that than discovered it.
+              The{" "}
+              <span className="font-semibold tabular-nums">{lift.toFixed(2)}×</span>{" "}
+              on top rests on effects we haven&apos;t proven. We would rather you
+              knew that than discovered it.
             </>
           ) : (
-            <>is what the behavioural claim is currently contributing: nothing.</>
+            <>That&apos;s where you have it set now.</>
           )}
         </p>
       </Card>
@@ -232,7 +232,8 @@ export default function ModelPage() {
             {PROVENANCE_LABEL[l.provenance]}
           </span>
           <p className="text-[12px] leading-relaxed text-gray-400 dark:text-gray-500 mt-2">
-            {PROVENANCE_NOTE[l.provenance]} <span className="italic">{l.test}</span>
+            {PROVENANCE_NOTE[l.provenance]}{" "}
+            {l.test && <span className="italic">{l.test}</span>}
           </p>
         </Card>
       ))}
@@ -251,13 +252,22 @@ export default function ModelPage() {
             onChange={setUplift}
           />
           <Slider
-            label="Charity efficiency gain per consecutive month"
+            label="Efficiency gain per consecutive month"
             value={stability}
             min={0}
             max={0.02}
             step={0.001}
             format={(v) => `${(v * 100).toFixed(1)}%`}
             onChange={setStability}
+          />
+          <Slider
+            label="The most that gain can add"
+            value={cap}
+            min={0}
+            max={0.3}
+            step={0.01}
+            format={(v) => `${Math.round(v * 100)}%`}
+            onChange={setCap}
           />
           <Slider
             label="Network strength"
@@ -282,6 +292,7 @@ export default function ModelPage() {
           onClick={() => {
             setUplift(DEFAULT_ENGINE_PARAMS.annual_increase_rate);
             setStability(DEFAULT_ENGINE_PARAMS.stability_bonus_per_month);
+            setCap(DEFAULT_ENGINE_PARAMS.stability_cap);
             setNetwork(DEFAULT_ENGINE_PARAMS.network_strength);
             setRegularity(1);
           }}
@@ -291,16 +302,51 @@ export default function ModelPage() {
         </button>
       </Card>
 
+      {/* What's been measured */}
+      <Card className="mb-3 !p-5">
+        <h3 className="text-[15px] font-semibold mb-2">What we&apos;ve measured</h3>
+        <p className="text-[13.5px] leading-relaxed text-gray-600 dark:text-gray-300 mb-2.5">
+          Across {EVIDENCE.steadyIncome.charities.toLocaleString()} charities, the
+          steadiest tenth spend about{" "}
+          {Math.round(EVIDENCE.steadyIncome.steadiest * 100)}p to raise £1 and the
+          unsteadiest about {Math.round(EVIDENCE.steadyIncome.unsteadiest * 100)}p,
+          allowing for size and growth. We can&apos;t yet show that steadiness is
+          the cause.
+        </p>
+        <p className="text-[13.5px] leading-relaxed text-gray-600 dark:text-gray-300">
+          That gap means about{" "}
+          {Math.round(EVIDENCE.steadyIncome.mostItAdds * 100)}% more of each pound
+          gets through, so that&apos;s the most we let steadiness add.
+        </p>
+        <p className="text-[12px] leading-relaxed text-gray-400 dark:text-gray-500 mt-3 pt-2.5 border-t border-[#f0ebe0] dark:border-kc-border">
+          This measures how steady a charity&apos;s donations are. The accounts
+          don&apos;t say how many of its donors give monthly. Our analysis of
+          McDonnell et al. (2026),{" "}
+          <a
+            href={EVIDENCE.steadyIncome.url}
+            className="underline underline-offset-2"
+          >
+            Charity Financial Records
+          </a>
+          , UK Third and Civil Society Sector Database, licensed under{" "}
+          <a
+            href="https://creativecommons.org/licenses/by/4.0/"
+            className="underline underline-offset-2"
+          >
+            CC BY 4.0
+          </a>
+          .
+        </p>
+      </Card>
+
       {/* What we'd have to prove */}
       <Card className="mb-4 !p-5">
         <h3 className="text-[15px] font-semibold mb-2">What we would have to prove</h3>
         <p className="text-[13.5px] leading-relaxed text-gray-600 dark:text-gray-300">
-          One claim, and it is testable with charity partners today: cost per pound
-          raised against regular versus irregular income. We also model a referral
-          effect and have set it to zero, because it cannot be measured before launch
-          and would have added roughly 0.04× on the weakest evidence in the model.
-          Counting it would have bought almost nothing and cost the most attackable
-          number on the page.
+          That steadiness is the reason. It takes the same charities&apos; costs
+          before and after their income gets steadier, and itemised fundraising
+          costs only go back to 2016. We also leave out anyone a giver brings in,
+          because nobody has a real referral rate to use yet.
         </p>
         <p className="text-[12px] leading-relaxed text-gray-400 dark:text-gray-500 mt-3 pt-2.5 border-t border-[#f0ebe0] dark:border-kc-border">
           Impact-per-pound figures are illustrative assumptions for this demonstration
