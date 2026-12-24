@@ -77,7 +77,7 @@ export default function SuccessPage() {
           transition={{ delay: 0.5 }}
           className="text-[26px] font-bold mb-2"
         >
-          Your Kind Curve is live
+          Your Kind Curve is ready
         </motion.h1>
 
         <motion.p
@@ -86,8 +86,7 @@ export default function SuccessPage() {
           transition={{ delay: 0.6 }}
           className="text-gray-500 dark:text-gray-400 text-[15px] max-w-[340px] mx-auto mb-7 leading-relaxed"
         >
-          Your first monthly donation is on its way. You&apos;ve built a giving
-          portfolio that will compound over time.
+          Your demo curve is set up. No money has moved.
         </motion.p>
       </div>
 
@@ -166,11 +165,12 @@ export default function SuccessPage() {
             </div>
             {projections.fiveYearScore > 1 && (
               <p className="text-[12px] text-gray-500 dark:text-gray-400 mt-3 pt-2 border-t border-kc-teal/10 dark:border-kc-teal/20">
-                By year 5, your consistency is projected to generate{" "}
+                Charities with steadier income tend to spend less raising it. If
+                that&apos;s down to the steadiness, your giving does{" "}
                 <span className="font-semibold text-kc-teal dark:text-kc-cyan">
                   {projections.fiveYearScore.toFixed(2)}×
                 </span>{" "}
-                the impact of the same money given sporadically.
+                as much by year 5 as the same money given sporadically.
               </p>
             )}
           </Card>
@@ -194,7 +194,7 @@ export default function SuccessPage() {
         transition={{ delay: 1.0 }}
         className="text-center text-[12px] text-gray-400 dark:text-gray-500 mt-4 mb-2"
       >
-        You can adjust your portfolio or cancel at any time from your dashboard.
+        You can adjust your portfolio at any time from your dashboard.
       </motion.p>
     </PageShell>
   );

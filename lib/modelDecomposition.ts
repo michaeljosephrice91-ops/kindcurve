@@ -14,13 +14,14 @@ import {
  * one layer at a time, so each layer's contribution is the difference it
  * makes rather than an assertion about it.
  *
- * That distinction is the point. Gift Aid is statutory. An annual uplift is a
- * decision the donor makes. The efficiency and network effects are real in
- * direction and invented in magnitude — and a reader is entitled to see which
- * is which before being asked to believe a total.
+ * That distinction is the point. An annual uplift is a decision the donor
+ * makes, and it is more money rather than money going further, so it adds
+ * nothing here. The efficiency effect has been measured as a pattern but not
+ * shown to be a cause. The network effect isn't counted. A reader is entitled
+ * to see which is which before being asked to believe a total.
  */
 
-export type Provenance = "statutory" | "donor" | "directional" | "declined";
+export type Provenance = "arithmetic" | "donor" | "measured" | "declined";
 
 export interface Layer {
   key: string;
@@ -37,25 +38,23 @@ export interface Layer {
 export interface Decomposition {
   /** Kind Score with every layer on — the headline figure. */
   total: number;
-  /** Kind Score with both behavioural layers switched off. */
-  floor: number;
   layers: Layer[];
   /** Total given over the horizon, in £. */
   totalGiven: number;
 }
 
 export const PROVENANCE_LABEL: Record<Provenance, string> = {
-  statutory: "Statutory",
+  arithmetic: "Arithmetic",
   donor: "Set by the donor",
-  directional: "Evidenced in direction, assumed in size",
+  measured: "Measured as a pattern, not proven as a cause",
   declined: "Available, not claimed",
 };
 
 export const PROVENANCE_NOTE: Record<Provenance, string> = {
-  statutory: "Fixed in law. Not a modelling choice.",
+  arithmetic: "Nothing to prove.",
   donor: "A decision the donor makes, not a claim about the world.",
-  directional:
-    "The effect is well documented; the number attached to it here is not.",
+  measured:
+    "Charities with steadier income do spend less raising it. Whether steadiness is the reason is still open.",
   declined:
     "Modelled but set to zero. Plausible is not the same as shown, so it is not counted.",
 };
@@ -93,45 +92,47 @@ export function decompose(
   const sUplift = scoreAt(withUplift, charities, months);
   const sStability = scoreAt(withStability, charities, months);
   const sNetwork = scoreAt(withNetwork, charities, months);
+  // Rounding noise would otherwise show as "-0.000".
+  const step = (after: number, before: number) =>
+    Math.abs(after - before) < 1e-9 ? 0 : after - before;
 
   const full = runEngine(withNetwork, charities);
 
   return {
     total: sNetwork,
-    floor: sUplift,
     totalGiven: full.total_donated,
     layers: [
       {
         key: "base",
         label: "The money itself",
-        claim: "What the same monthly gift buys with no effects of any kind.",
+        claim: "A pound is a pound, however it's given.",
         contribution: sFlat,
-        provenance: "statutory",
-        test: "Nothing to prove — this is the arithmetic of the gift, plus Gift Aid where it applies.",
+        provenance: "arithmetic",
+        test: "",
       },
       {
         key: "uplift",
         label: "Annual uplift",
-        claim: "The donor raises their gift a little each year.",
-        contribution: sUplift - sFlat,
+        claim: "The donor raises their gift a little each year. That's more money, not money going further, so it isn't part of the score.",
+        contribution: step(sUplift, sFlat),
         provenance: "donor",
         test: "Requires donors to actually accept the increase rather than cancel. Measurable from day one.",
       },
       {
         key: "stability",
         label: "Charity efficiency",
-        claim: "Predictable income costs a charity less to raise and lets it plan further ahead.",
-        contribution: sStability - sUplift,
-        provenance: "directional",
-        test: "Requires charity partners to report cost-per-pound-raised against regular versus irregular income.",
+        claim: "Predictable income costs a charity less to raise, so more of each pound gets through.",
+        contribution: step(sStability, sUplift),
+        provenance: "measured",
+        test: "To show cause, the same charities' costs before and after their income gets steadier.",
       },
       {
         key: "network",
         label: "Network effect",
         claim: "Long-term donors bring other donors in. Kind Curve does not count this.",
-        contribution: sNetwork - sStability,
+        contribution: step(sNetwork, sStability),
         provenance: "declined",
-        test: "Would need a live referral rate from real donors, which cannot exist before launch. Left at zero rather than assumed — it would have added roughly 0.04x, the least of any layer, on the weakest evidence.",
+        test: "Would need a live referral rate from real donors, which cannot exist before launch. Left at zero rather than assumed.",
       },
     ],
   };

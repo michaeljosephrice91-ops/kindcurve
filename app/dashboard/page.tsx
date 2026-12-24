@@ -175,10 +175,11 @@ export default function DashboardPage() {
         <Card className="mb-4 !p-4 !bg-kc-purple/[0.04] dark:!bg-kc-purple/10 !border-kc-purple/10 dark:!border-kc-purple/20">
           <p className="text-[13px] text-gray-600 dark:text-gray-300 leading-relaxed">
             Your <span className="font-semibold text-kc-purple">Kind Score</span>{" "}
-            shows how much further your giving goes when it&apos;s consistent. By
-            year 5, your steady £{monthlyGift}/month is projected to generate{" "}
+            shows how much further steady giving could go. Charities with steadier
+            income tend to spend less raising it. If that&apos;s down to the
+            steadiness, your £{monthlyGift} a month does{" "}
             <span className="font-bold text-kc-purple">{fiveYearScore.toFixed(2)}×</span>{" "}
-            the impact of giving the same money sporadically.
+            as much by year 5 as the same money given sporadically.
           </p>
           <button
             onClick={() => router.push("/model")}
@@ -350,11 +351,9 @@ export default function DashboardPage() {
             <div>
               <p className="text-[13px] font-semibold mb-1">Why consistency matters</p>
               <p className="text-[12px] text-gray-500 dark:text-gray-400 leading-relaxed">
-                Charities operate more efficiently with predictable income, and
-                much of what giving funds keeps working after the month it was paid
-            for. Both effects
-                compound — which is why your steady giving is projected to do more
-                than the same money given in bursts.
+                Mostly because people who give monthly are more likely to still be
+                giving years later. Charities with steadier income also tend to
+                spend less raising it, so more of each pound can get through.
               </p>
             </div>
           </div>

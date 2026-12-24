@@ -1,7 +1,8 @@
 "use client";
 
 /**
- * ImpactChart — the consistency-page line chart.
+ * ImpactChart — the consistency-page line chart: what the average monthly and
+ * once-a-year giver have given by the end of each year, in pounds.
  *
  * IMPORTANT (the blank-chart trap): the whole chart lives in ONE client
  * component that imports recharts normally. Recharts wires parents to children
@@ -23,8 +24,8 @@ import {
 
 export interface ImpactChartDatum {
   year: string | number;
-  kindCurve: number;
-  irregular: number;
+  monthly: number;
+  onceAYear: number;
 }
 
 export default function ImpactChart({
@@ -54,7 +55,8 @@ export default function ImpactChart({
           stroke="#9ca3af"
           tick={{ fontSize: 10, fill: "#9ca3af" }}
           tickLine={false}
-          width={44}
+          width={54}
+          tickFormatter={(v: number) => `£${v.toLocaleString()}`}
         />
         <Tooltip
           contentStyle={{
@@ -62,25 +64,26 @@ export default function ImpactChart({
             fontSize: 13,
             border: "1px solid #e5e7eb",
             backgroundColor: "rgba(255,255,255,0.97)",
+            color: "#12333b",
           }}
           formatter={(value: number, name: string) => [
-            Math.round(value).toLocaleString(),
+            `£${Math.round(value).toLocaleString()}`,
             name,
           ]}
         />
         <Line
           type="monotone"
-          dataKey="kindCurve"
-          name="Kind Curve"
+          dataKey="monthly"
+          name="Every month"
           stroke="url(#kcGrad)"
           strokeWidth={3}
           dot={false}
         />
         <Line
           type="monotone"
-          dataKey="irregular"
-          name="Irregular giving"
-          stroke="#d1d5db"
+          dataKey="onceAYear"
+          name="Once a year"
+          stroke="#E07060"
           strokeWidth={2}
           strokeDasharray="5 5"
           dot={false}
