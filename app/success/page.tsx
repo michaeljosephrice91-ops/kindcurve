@@ -165,11 +165,12 @@ export default function SuccessPage() {
             </div>
             {projections.fiveYearScore > 1 && (
               <p className="text-[12px] text-gray-500 dark:text-gray-400 mt-3 pt-2 border-t border-kc-teal/10 dark:border-kc-teal/20">
-                By year 5, your consistency is projected to generate{" "}
+                Charities with steadier income tend to spend less raising it. If
+                that&apos;s down to the steadiness, your giving does{" "}
                 <span className="font-semibold text-kc-teal dark:text-kc-cyan">
                   {projections.fiveYearScore.toFixed(2)}×
                 </span>{" "}
-                the impact of the same money given sporadically.
+                as much by year 5 as the same money given sporadically.
               </p>
             )}
           </Card>

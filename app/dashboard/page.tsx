@@ -175,10 +175,11 @@ export default function DashboardPage() {
         <Card className="mb-4 !p-4 !bg-kc-purple/[0.04] dark:!bg-kc-purple/10 !border-kc-purple/10 dark:!border-kc-purple/20">
           <p className="text-[13px] text-gray-600 dark:text-gray-300 leading-relaxed">
             Your <span className="font-semibold text-kc-purple">Kind Score</span>{" "}
-            shows how much further your giving goes when it&apos;s consistent. By
-            year 5, your steady £{monthlyGift}/month is projected to generate{" "}
+            shows how much further steady giving could go. Charities with steadier
+            income tend to spend less raising it. If that&apos;s down to the
+            steadiness, your £{monthlyGift} a month does{" "}
             <span className="font-bold text-kc-purple">{fiveYearScore.toFixed(2)}×</span>{" "}
-            the impact of giving the same money sporadically.
+            as much by year 5 as the same money given sporadically.
           </p>
           <button
             onClick={() => router.push("/model")}
